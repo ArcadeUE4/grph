@@ -9,17 +9,20 @@ from PyQt6.QtWidgets import (
     QSlider,
     QLabel,
     QPushButton,
-    QCheckBox
+    QCheckBox,
+    QTabWidget,
+    QSpinBox
 )
 
 from CurveCanvas import CurveCanvas
+from surfaceCanvas import SurfaceCanvas
 
 class MainWindow(QMainWindow):
     """Главное окно приложения с верхней панелью и нижним холстом."""
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Построение кривых Безье и Чайкина")
+        self.setWindowTitle("Построение кривых Безье и Чайкина и поверхностей")
         self.resize(1180, 780)
         self.initUserInterface()
 
@@ -33,6 +36,31 @@ class MainWindow(QMainWindow):
                 background-color: #252526;
                 color: #CCCCCC;
                 font-family: 'Segoe UI', Arial, sans-serif;
+            }
+            QTabWidget::pane {
+                border: 1px solid #3E3E42;
+                background-color: #252526;
+                border-radius: 3px;
+            }
+            QTabBar::tab {
+                background-color: #2D2D30;
+                color: #AAAAAA;
+                border: 1px solid #3E3E42;
+                border-bottom: none;
+                padding: 7px 20px;
+                margin-right: 2px;
+                border-top-left-radius: 4px;
+                border-top-right-radius: 4px;
+                font-size: 12px;
+            }
+            QTabBar::tab:selected {
+                background-color: #1E1E1E;
+                color: #FFFFFF;
+                border-top: 2px solid #007ACC;
+            }
+            QTabBar::tab:hover:!selected {
+                background-color: #333337;
+                color: #E0E0E0;
             }
             QGroupBox {
                 font-size: 11px;
@@ -64,7 +92,6 @@ class MainWindow(QMainWindow):
                 background-color: #1E1E1E;
             }
 
-            /* Квадратные RadioButton вместо круглых */
             QRadioButton {
                 color: #CCCCCC;
                 font-size: 11px;
@@ -75,18 +102,16 @@ class MainWindow(QMainWindow):
                 height: 12px;
                 border: 1px solid #555555;
                 background-color: #1E1E1E;
-                border-radius: 0px; /* Убираем скругление — строгий квадрат */
+                border-radius: 0px;
             }
             QRadioButton::indicator:hover {
                 border-color: #007ACC;
             }
             QRadioButton::indicator:checked {
                 background-color: #007ACC;
-                border: 2px solid #1E1E1E; /* Внутренний аккуратный квадратный маркер */
+                border: 2px solid #1E1E1E; 
                 outline: 1px solid #007ACC;
             }
-
-            /* Квадратные CheckBox */
             QCheckBox {
                 color: #CCCCCC;
                 font-size: 11px;
@@ -136,9 +161,25 @@ class MainWindow(QMainWindow):
 
         rootLayout = QVBoxLayout(rootWidget)
         rootLayout.setContentsMargins(12, 12, 12, 12)
-        rootLayout.setSpacing(12)
 
-        # Верхняя панель с настройками
+        self.mainTabWidget = QTabWidget()
+        rootLayout.addWidget(self.mainTabWidget)
+
+        # Создаем две вкладки по заданию
+        self.curvesTab = QWidget()
+        self.surfacesTab = QWidget()
+
+        self.initCurvesTab()
+        self.initSurfacesTab()
+
+        self.mainTabWidget.addTab(self.curvesTab, "Кривые")
+        self.mainTabWidget.addTab(self.surfacesTab, "Поверхности")
+
+    def initCurvesTab(self):
+        tabLayout = QVBoxLayout(self.curvesTab)
+        tabLayout.setContentsMargins(10, 10, 10, 10)
+        tabLayout.setSpacing(10)
+
         topPanelsLayout = QHBoxLayout()
         topPanelsLayout.setSpacing(10)
 
@@ -147,11 +188,11 @@ class MainWindow(QMainWindow):
         curveTypeLayout = QVBoxLayout(self.curveTypeGroupBox)
         curveTypeLayout.setSpacing(5)
 
-        self.quadraticRadioButton = QRadioButton("Квадратичная (3 точки)")
+        self.quadraticRadioButton = QRadioButton("Квадратичная")
         self.quadraticRadioButton.toggled.connect(self.onBezierTypeChanged)
         curveTypeLayout.addWidget(self.quadraticRadioButton)
 
-        self.cubicRadioButton = QRadioButton("Кубическая (4 точки)")
+        self.cubicRadioButton = QRadioButton("Кубическая")
         self.cubicRadioButton.setChecked(True)
         self.cubicRadioButton.toggled.connect(self.onBezierTypeChanged)
         curveTypeLayout.addWidget(self.cubicRadioButton)
@@ -246,11 +287,134 @@ class MainWindow(QMainWindow):
 
         topPanelsLayout.addWidget(self.displaySettingsGroupBox, stretch=1)
 
-        rootLayout.addLayout(topPanelsLayout)
+        tabLayout.addLayout(topPanelsLayout)
 
         
         self.canvasWidget = CurveCanvas()
-        rootLayout.addWidget(self.canvasWidget, stretch=1)
+        tabLayout.addWidget(self.canvasWidget, stretch=1)
+
+    def initSurfacesTab(self):
+        tabLayout = QVBoxLayout(self.surfacesTab)
+        tabLayout.setContentsMargins(10, 10, 10, 10)
+        tabLayout.setSpacing(10)
+
+        topPanelsLayout = QHBoxLayout()
+        topPanelsLayout.setSpacing(10)
+
+        # 1. Тип поверхности и параметр разбиения
+        self.surfaceTypeGroupBox = QGroupBox("Тип поверхности")
+        surfaceTypeLayout = QVBoxLayout(self.surfaceTypeGroupBox)
+        surfaceTypeLayout.setSpacing(5)
+
+        self.bezierSurfaceRadioButton = QRadioButton("Поверхность Безье")
+        self.bezierSurfaceRadioButton.setChecked(True)
+        self.bezierSurfaceRadioButton.toggled.connect(self.onSurfaceModeChanged)
+        surfaceTypeLayout.addWidget(self.bezierSurfaceRadioButton)
+
+        self.dooSabinSurfaceRadioButton = QRadioButton("Поверхность Ду-Сабина")
+        self.dooSabinSurfaceRadioButton.toggled.connect(self.onSurfaceModeChanged)
+        surfaceTypeLayout.addWidget(self.dooSabinSurfaceRadioButton)
+
+        subdivRowLayout = QHBoxLayout()
+        subdivRowLayout.addWidget(QLabel("Разбиения (Безье):"))
+        self.surfaceSubdivLabel = QLabel("14")
+        self.surfaceSubdivLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        subdivRowLayout.addWidget(self.surfaceSubdivLabel)
+        surfaceTypeLayout.addLayout(subdivRowLayout)
+
+        self.surfaceSubdivSlider = QSlider(Qt.Orientation.Horizontal)
+        self.surfaceSubdivSlider.setRange(4, 30)
+        self.surfaceSubdivSlider.setValue(14)
+        self.surfaceSubdivSlider.valueChanged.connect(self.onSurfaceSubdivChanged)
+        surfaceTypeLayout.addWidget(self.surfaceSubdivSlider)
+
+        topPanelsLayout.addWidget(self.surfaceTypeGroupBox, stretch=2)
+
+        # 2. Поэтапное уточнение Ду-Сабина
+        self.dooSabinGroupBox = QGroupBox("Поверхность Ду-Сабина")
+        dooSabinLayout = QVBoxLayout(self.dooSabinGroupBox)
+        dooSabinLayout.setSpacing(5)
+
+        iterRowLayout = QHBoxLayout()
+        iterRowLayout.addWidget(QLabel("Итерации уточнения:"))
+        self.dooSabinIterLabel = QLabel("2")
+        self.dooSabinIterLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        iterRowLayout.addWidget(self.dooSabinIterLabel)
+        dooSabinLayout.addLayout(iterRowLayout)
+
+        self.dooSabinIterSlider = QSlider(Qt.Orientation.Horizontal)
+        self.dooSabinIterSlider.setRange(1, 4)
+        self.dooSabinIterSlider.setValue(2)
+        self.dooSabinIterSlider.valueChanged.connect(self.onDooSabinIterChanged)
+        dooSabinLayout.addWidget(self.dooSabinIterSlider)
+
+        stageButtonsLayout = QHBoxLayout()
+        self.facePointsStepButton = QPushButton("Точки грани")
+        self.facePointsStepButton.clicked.connect(self.onDooSabinFacePointsClicked)
+        stageButtonsLayout.addWidget(self.facePointsStepButton)
+
+        self.fullDooSabinButton = QPushButton("Построить сетку")
+        self.fullDooSabinButton.clicked.connect(self.onDooSabinFullMeshClicked)
+        stageButtonsLayout.addWidget(self.fullDooSabinButton)
+        dooSabinLayout.addLayout(stageButtonsLayout)
+
+        topPanelsLayout.addWidget(self.dooSabinGroupBox, stretch=2)
+
+        # Управление массивом исходных вершин 
+        self.gridControlGroupBox = QGroupBox("Массив вершин")
+        gridControlLayout = QVBoxLayout(self.gridControlGroupBox)
+        gridControlLayout.setSpacing(6)
+
+        sizeRowLayout = QHBoxLayout()
+        sizeRowLayout.addWidget(QLabel("Строки:"))
+        self.gridRowsSpinBox = QSpinBox()
+        self.gridRowsSpinBox.setRange(2, 6)
+        self.gridRowsSpinBox.setValue(4)
+        sizeRowLayout.addWidget(self.gridRowsSpinBox)
+
+        sizeRowLayout.addWidget(QLabel("Столбцы:"))
+        self.gridColsSpinBox = QSpinBox()
+        self.gridColsSpinBox.setRange(2, 6)
+        self.gridColsSpinBox.setValue(4)
+        sizeRowLayout.addWidget(self.gridColsSpinBox)
+        gridControlLayout.addLayout(sizeRowLayout)
+
+        self.rebuildGridButton = QPushButton("Сгенерировать рельеф")
+        self.rebuildGridButton.clicked.connect(self.onRebuildGridClicked)
+        gridControlLayout.addWidget(self.rebuildGridButton)
+
+        self.flattenGridButton = QPushButton("Сделать плоской")
+        self.flattenGridButton.clicked.connect(self.onFlattenGridClicked)
+        gridControlLayout.addWidget(self.flattenGridButton)
+
+        topPanelsLayout.addWidget(self.gridControlGroupBox, stretch=1)
+
+        
+        self.surfaceDisplayGroupBox = QGroupBox("Настройка отображения")
+        surfaceDisplayLayout = QVBoxLayout(self.surfaceDisplayGroupBox)
+        surfaceDisplayLayout.setSpacing(6)
+
+        self.showControlMeshCheckBox = QCheckBox("Исходный контрольный полигон")
+        self.showControlMeshCheckBox.setChecked(True)
+        self.showControlMeshCheckBox.toggled.connect(self.onShowControlMeshToggled)
+        surfaceDisplayLayout.addWidget(self.showControlMeshCheckBox)
+
+        self.showRefinedVerticesCheckBox = QCheckBox("Вершины уточненного полигона")
+        self.showRefinedVerticesCheckBox.setChecked(True)
+        self.showRefinedVerticesCheckBox.toggled.connect(self.onShowRefinedVerticesToggled)
+        surfaceDisplayLayout.addWidget(self.showRefinedVerticesCheckBox)
+
+        self.showWireframeCheckBox = QCheckBox("Каркасная сетка поверхности")
+        self.showWireframeCheckBox.setChecked(True)
+        self.showWireframeCheckBox.toggled.connect(self.onShowWireframeToggled)
+        surfaceDisplayLayout.addWidget(self.showWireframeCheckBox)
+
+        topPanelsLayout.addWidget(self.surfaceDisplayGroupBox, stretch=1)
+
+        tabLayout.addLayout(topPanelsLayout)
+
+        self.surfaceCanvasWidget = SurfaceCanvas()
+        tabLayout.addWidget(self.surfaceCanvasWidget, stretch=1)
 
     # Обработчик событий 
     def onBezierTypeChanged(self):
@@ -303,9 +467,9 @@ class MainWindow(QMainWindow):
         self.canvasWidget.update()
 
     def onDeleteLastPointClicked(self):
-        if self.canvasWidget.controlPoints:
-            self.canvasWidget.controlPoints.pop()
-            self.canvasWidget.update()
+        if self.curveCanvasWidget.controlPoints:
+            self.curveCanvasWidget.controlPoints.pop()
+            self.curveCanvasWidget.update()
 
     def onClearAllPointsClicked(self):
         self.canvasWidget.controlPoints.clear()
@@ -318,3 +482,55 @@ class MainWindow(QMainWindow):
     def onShowControlToggled(self, isChecked):
         self.canvasWidget.showControlPoints = isChecked
         self.canvasWidget.update()
+
+    def onSurfaceModeChanged(self):
+        if self.bezierSurfaceRadioButton.isChecked():
+            self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Безье"
+        else:
+            self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Ду-Сабина"
+        self.surfaceCanvasWidget.update()
+
+    def onSurfaceSubdivChanged(self, value):
+        self.surfaceSubdivLabel.setText(str(value))
+        self.surfaceCanvasWidget.bezierSubdivisions = value
+        self.surfaceCanvasWidget.update()
+
+    def onDooSabinIterChanged(self, value):
+        self.dooSabinIterLabel.setText(str(value))
+        self.surfaceCanvasWidget.dooSabinIterations = value
+        self.dooSabinSurfaceRadioButton.setChecked(True)
+        self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Ду-Сабина"
+        self.surfaceCanvasWidget.dooSabinStage = "Полная сетка"
+        self.surfaceCanvasWidget.update()
+
+    def onDooSabinFacePointsClicked(self):
+        self.dooSabinSurfaceRadioButton.setChecked(True)
+        self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Ду-Сабина"
+        self.surfaceCanvasWidget.dooSabinStage = "Точки грани "
+        self.surfaceCanvasWidget.update()
+
+    def onDooSabinFullMeshClicked(self):
+        self.dooSabinSurfaceRadioButton.setChecked(True)
+        self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Ду-Сабина"
+        self.surfaceCanvasWidget.dooSabinStage = "Полная сетка"
+        self.surfaceCanvasWidget.update()
+
+    def onRebuildGridClicked(self):
+        rows = self.gridRowsSpinBox.value()
+        cols = self.gridColsSpinBox.value()
+        self.surfaceCanvasWidget.generateDefaultGrid(rows, cols)
+
+    def onFlattenGridClicked(self):
+        self.surfaceCanvasWidget.clearGrid()
+
+    def onShowControlMeshToggled(self, isChecked):
+        self.surfaceCanvasWidget.showControlMesh = isChecked
+        self.surfaceCanvasWidget.update()
+
+    def onShowRefinedVerticesToggled(self, isChecked):
+        self.surfaceCanvasWidget.showRefinedVertices = isChecked
+        self.surfaceCanvasWidget.update()
+
+    def onShowWireframeToggled(self, isChecked):
+        self.surfaceCanvasWidget.showSurfaceWireframe = isChecked
+        self.surfaceCanvasWidget.update()
