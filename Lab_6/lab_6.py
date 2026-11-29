@@ -112,7 +112,7 @@ class ImageProcessingApp(QMainWindow):
     # Загрузка изображения
     def loadImage(self):
         filePath, _ = QFileDialog.getOpenFileName(
-            self, "Открыть изображение", "", "Изображения ( *.png *.jpg *.jpeg)"
+            self, "Открыть изображение", "", "Изображения (*.png *.jpg *.jpeg *.ppm)"
         )
         if filePath:
             img = QImage(filePath)
@@ -240,15 +240,15 @@ class ImageProcessingApp(QMainWindow):
             return
         
         filePath, _ = QFileDialog.getSaveFileName(
-            self, "Сохранить изображение в PBM", "", "Portable Bitmap (*.pbm)"
+            self, "Сохранить изображение в PPM", "", "Portable Pixmap (*.ppm)"
         )
         if filePath:
-            if not filePath.lower().endswith('.pbm'):
-                filePath += '.pbm'
+            if not filePath.lower().endswith('.ppm'):
+                filePath += '.ppm'
             
-            pbmImage = qImg.convertToFormat(QImage.Format.Format_Mono)
-            if not pbmImage.save(filePath, "PBM"):
-                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить файл в формате .pbm")
+            ppmImage = qImg.convertToFormat(QImage.Format.Format_RGB888)
+            if not ppmImage.save(filePath, "PPM"):
+                QMessageBox.critical(self, "Ошибка", "Не удалось сохранить файл в формате .ppm")
 
     # Cохранение прямого аффинного преобразования
     def saveAffineDirect(self):
