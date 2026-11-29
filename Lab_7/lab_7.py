@@ -149,7 +149,7 @@ class ImageFilterApp(QMainWindow):
     def loadImage(self):
         filePath, _ = QFileDialog.getOpenFileName(
             self, "Открыть изображение", "", 
-            "Image Files (*.png *.jpg *.jpeg *.bmp *.pbm)"
+            "Image Files (*.png *.jpg *.jpeg *.bmp *.ppm)"
         )
         if filePath:
             try:
@@ -193,8 +193,10 @@ class ImageFilterApp(QMainWindow):
         leftFiltered = customConvolve2D(leftPart, kernelBlur)
 
         # ФНЧ Гаусс
-        kernelGauss = createGaussianKernel(kSize, sigma=max(1.0, kSize / 3.0))
-        rightFiltered = customConvolve2D(rightPart, kernelGauss)
+        kernelRect = np.ones((kSize, kSize), dtype=np.float32)
+        kernelRect[kSize // 2, kSize // 2] = 2.0  
+        kernelRect /= np.sum(kernelRect)          
+        rightFiltered = customConvolve2D(rightPart, kernelRect)
 
         resFloat = np.hstack((leftFiltered, rightFiltered))
         self.resultLpf = np.clip(resFloat, 0, 255).astype(np.uint8)
@@ -209,12 +211,12 @@ class ImageFilterApp(QMainWindow):
 
         strength = self.spinHpfStrength.value()
 
-        gray = np.dot(self.imageNp[..., :3], [0.2989, 0.5870, 0.1140]).astype(np.float32)
-        h, w = gray.shape
+        colorImg = self.imageNp.astype(np.float32)
+        h, w, c = colorImg.shape
         mid = w // 2
 
         # Прюитт
-        leftPart = gray[:, :mid]
+        leftPart = colorImg[:, :mid]
         px = np.array([[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]], dtype=np.float32)
         py = np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]], dtype=np.float32)
         
@@ -224,7 +226,7 @@ class ImageFilterApp(QMainWindow):
         gradPrewitt = np.clip(gradPrewitt, 0, 255).astype(np.uint8)
 
         # Собел 
-        rightPart = gray[:, mid:]
+        rightPart = colorImg[:, mid:]
         sx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float32)
         sy = np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]], dtype=np.float32)
         
@@ -233,8 +235,7 @@ class ImageFilterApp(QMainWindow):
         gradSobel = np.sqrt(gxS**2 + gyS**2) * strength
         gradSobel = np.clip(gradSobel, 0, 255).astype(np.uint8)
 
-        resGray = np.hstack((gradPrewitt, gradSobel))
-        self.resultHpf = np.stack((resGray, resGray, resGray), axis=-1)
+        self.resultHpf = np.hstack((gradPrewitt, gradSobel))
 
         self.displayImage(self.resultHpf, self.lblHpf)
         self.btnSaveHpf.setEnabled(True)
@@ -258,25 +259,21 @@ class ImageFilterApp(QMainWindow):
     def saveImage(self, imgArray):
         if imgArray is not None:
             filePath, selectedFilter = QFileDialog.getSaveFileName(
-                self, "Сохранить изображение", "", "PBM Files (*.pbm)"
+                self, "Сохранить изображение", "", "PPM Files (*.ppm)"
             )
             if filePath:
                 try:
-                    if imgArray.ndim == 3:
-                        gray = np.dot(imgArray[..., :3], [0.2989, 0.5870, 0.1140])
+                    if not any(filePath.lower().endswith(ext) for ext in ('.ppm', '.png', '.jpg', '.jpeg')):
+                        filePath += '.ppm'
+
+                    pilImg = Image.fromarray(imgArray)
+
+                    if filePath.lower().endswith('.ppm') or 'PPM' in selectedFilter:
+                        pilImg.save(filePath, format='PPM')
                     else:
-                        gray = imgArray
+                        pilImg.save(filePath)
 
-                    bw = (gray > 128).astype(np.uint8)
-
-                    h, w = bw.shape
-                    
-                    with open(filePath, 'w') as f:
-                        f.write(f"P1\n{w} {h}\n")
-                        for row in bw:
-                            f.write(" ".join(map(str, row)) + "\n")
-
-                    QMessageBox.information(self, "Успех", "Изображение успешно сохранено в PBM.")
+                    QMessageBox.information(self, "Успех", "Изображение успешно сохранено в PPM.")
                 except Exception as e:
                     QMessageBox.critical(self, "Ошибка", f"Не удалось сохранить файл: {e}")
 
