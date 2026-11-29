@@ -212,23 +212,35 @@ class ImageProcessingApp(QMainWindow):
     # Процесс функционального преобразования
     def processFunctional(self):
         if self.srcImage is None:
-            QMessageBox.warning(self, "Ошибка", "Сначала загрузите исходное изображение в блоке 1")
+            QMessageBox.warning(self, "Ошибка", "Сначала загрузите исходное изображение!")
             return
 
         w = self.srcImage.width()
         h = self.srcImage.height()
+        cx = w / 2.0
 
         destImg = QImage(w, h, QImage.Format.Format_RGB32)
         destImg.fill(QColor(255, 255, 255))
 
-        for i in range(w):
-            for j in range(h):
-                i1 = round(i - 20 * math.sin(j * math.pi / 64.0))
-                j1 = round(j)
+        normScale = 2.5
+
+        for xPrime in range(w):
+            
+            xNorm = ((xPrime - cx) / cx) * normScale
+            
+            # i = x'^3 / (1 + x'^2)
+            iNorm = (xNorm ** 3) / (1.0 + xNorm ** 2)
+            
+            # Возвращаем в экранные пиксельные координаты
+            i1 = round((iNorm / normScale) * cx + cx)
+
+            for yPrime in range(h):
+                # j = y'
+                j1 = yPrime
 
                 if 0 <= i1 < w and 0 <= j1 < h:
                     pixelColor = self.srcImage.pixelColor(i1, j1)
-                    destImg.setPixelColor(i, j, pixelColor)
+                    destImg.setPixelColor(xPrime, yPrime, pixelColor)
 
         self.funcTransformedImg = destImg
         self.displayQImage(self.funcTransformedImg, self.lblFunc)
