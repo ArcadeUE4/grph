@@ -181,16 +181,22 @@ class InteractiveGraphicsCanvas(QWidget):
         for lineY in range(0, height, 25):
             painter.drawLine(0, lineY, width, lineY)
 
-        # 1. Заливка фигуры статичным синим цветом по результату отсечения
-        if self.clippedResultVertices and len(self.clippedResultVertices) >= 3:
-            fillBrush = QBrush(self.staticFillColor)
-            painter.setBrush(fillBrush)
-            painter.setPen(QPen(self.staticContourColor, 2, Qt.PenStyle.SolidLine))
+        # Заливка фигуры статичным синим цветом по результату отсечения
+        if self.scanlineIntervals:
+            painter.setPen(QPen(self.staticFillColor, 1, Qt.PenStyle.SolidLine))
+            for scanlineY, spanStartX, spanEndX in self.scanlineIntervals:
+                painter.drawLine(spanStartX, scanlineY, spanEndX, scanlineY)
 
-            resultPolygonF = QPolygonF(
-                [vertex.toQPointF() for vertex in self.clippedResultVertices]
+        if self.clippedResultVertices and len(self.clippedResultVertices) >= 3:
+            self.renderPolygonOutline(
+                painter,
+                self.clippedResultVertices,
+                lineColor=self.staticContourColor,
+                isClosed=True,
+                pointColor=self.staticContourColor,
+                isDashed=False,
+                lineWidth=2,
             )
-            painter.drawPolygon(resultPolygonF)
 
         # Исходный многоугольник
         if len(self.subjectPolygonVertices) >= 2:
