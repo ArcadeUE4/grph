@@ -1,18 +1,17 @@
-from PyQt6.QtWidgets import QMainWindow, QWidget, QHBoxLayout
+from PyQt6.QtWidgets import QMainWindow, QWidget, QHBoxLayout, QFileDialog
 from GraphicsCanvas import GraphicsCanvas
 from InspectorPanel import InspectorPanel
+from ObjExporter import ObjExporter
 from SceneGenerator import SceneGenerator
 from UiStyles import UiStyles
 from WarnockEngine import WarnockEngine
 
 
 class MainWindow(QMainWindow):
-    """Главное окно приложения, объединяющее холст, панель инспектора и ядро алгоритма."""
-
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Лабораторная работа №14")
-        self.resize(1200, 750)
+        self.resize(1200, 780)
 
         self.AlgorithmEngine = WarnockEngine()
 
@@ -43,6 +42,7 @@ class MainWindow(QMainWindow):
         self.InspectorSidePanel.ResetRequestedSignal.connect(self.HandleReset)
         self.InspectorSidePanel.WindowSizeChangedSignal.connect(self.HandleWindowSizeChanged)
         self.InspectorSidePanel.MinResolutionChangedSignal.connect(self.HandleMinResolutionChanged)
+        self.InspectorSidePanel.ExportObjRequestedSignal.connect(self.HandleExportObj)
 
     def LoadPresetByIndex(self, presetIndex: int) -> None:
         if presetIndex == 0:
@@ -80,3 +80,21 @@ class MainWindow(QMainWindow):
         for msg in logs:
             self.InspectorSidePanel.AppendLog(msg)
         self.GraphicsArea.SetSubdividedRegions(self.AlgorithmEngine.GetAllRegionsForRender())
+
+    def HandleExportObj(self, extrudeToVolume: bool) -> None:
+        selectedPath, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить сцену в формат OBJ",
+            "Warnock.obj",
+            "Wavefront OBJ (*.obj)"
+        )
+        if not selectedPath:
+            return
+
+        resultMessage = ObjExporter.ExportToObjFile(
+            filePath=selectedPath,
+            polygonsList=self.AlgorithmEngine.ScenePolygons,
+            extrudeToVolume=extrudeToVolume
+        )
+        self.InspectorSidePanel.AppendLog(f"Файл сохранён")
+        self.InspectorSidePanel.AppendLog(resultMessage)

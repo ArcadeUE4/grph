@@ -11,18 +11,21 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QCheckBox,
     QTabWidget,
-    QSpinBox
+    QSpinBox,
+    QFileDialog,
+    QMessageBox
 )
 
 from CurveCanvas import CurveCanvas
 from surfaceCanvas import SurfaceCanvas
+from objExporter import ObjExporter
 
 class MainWindow(QMainWindow):
     """Главное окно приложения с верхней панелью и нижним холстом."""
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Построение кривых Безье и Чайкина и поверхностей")
+        self.setWindowTitle("Лаборатоная работа №10")
         self.resize(1180, 780)
         self.initUserInterface()
 
@@ -379,13 +382,19 @@ class MainWindow(QMainWindow):
         sizeRowLayout.addWidget(self.gridColsSpinBox)
         gridControlLayout.addLayout(sizeRowLayout)
 
+        gridButtonsLayout = QHBoxLayout()
         self.rebuildGridButton = QPushButton("Сгенерировать рельеф")
         self.rebuildGridButton.clicked.connect(self.onRebuildGridClicked)
-        gridControlLayout.addWidget(self.rebuildGridButton)
+        gridButtonsLayout.addWidget(self.rebuildGridButton)
 
         self.flattenGridButton = QPushButton("Сделать плоской")
         self.flattenGridButton.clicked.connect(self.onFlattenGridClicked)
-        gridControlLayout.addWidget(self.flattenGridButton)
+        gridButtonsLayout.addWidget(self.flattenGridButton)
+        gridControlLayout.addLayout(gridButtonsLayout)
+
+        self.exportObjButton = QPushButton("Сохранить в .OBJ")
+        self.exportObjButton.clicked.connect(self.onExportObjClicked)
+        gridControlLayout.addWidget(self.exportObjButton)
 
         topPanelsLayout.addWidget(self.gridControlGroupBox, stretch=1)
 
@@ -467,9 +476,9 @@ class MainWindow(QMainWindow):
         self.canvasWidget.update()
 
     def onDeleteLastPointClicked(self):
-        if self.curveCanvasWidget.controlPoints:
-            self.curveCanvasWidget.controlPoints.pop()
-            self.curveCanvasWidget.update()
+        if self.canvasWidget.controlPoints:
+            self.canvasWidget.controlPoints.pop()
+            self.canvasWidget.update()
 
     def onClearAllPointsClicked(self):
         self.canvasWidget.controlPoints.clear()
@@ -506,7 +515,7 @@ class MainWindow(QMainWindow):
     def onDooSabinFacePointsClicked(self):
         self.dooSabinSurfaceRadioButton.setChecked(True)
         self.surfaceCanvasWidget.activeSurfaceMode = "Поверхность Ду-Сабина"
-        self.surfaceCanvasWidget.dooSabinStage = "Точки грани "
+        self.surfaceCanvasWidget.dooSabinStage = "Точки грани"
         self.surfaceCanvasWidget.update()
 
     def onDooSabinFullMeshClicked(self):
@@ -534,3 +543,37 @@ class MainWindow(QMainWindow):
     def onShowWireframeToggled(self, isChecked):
         self.surfaceCanvasWidget.showSurfaceWireframe = isChecked
         self.surfaceCanvasWidget.update()
+
+    def onExportObjClicked(self):
+        defaultFileName = (
+            "bezier_surface.obj"
+            if self.surfaceCanvasWidget.activeSurfaceMode == "Поверхность Безье"
+            else "doo_sabin_surface.obj"
+        )
+        filePath, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить 3D-поверхность в формат OBJ",
+            defaultFileName,
+            "Wavefront OBJ (*.obj);;All Files (*)"
+        )
+        if not filePath:
+            return
+
+        if self.surfaceCanvasWidget.activeSurfaceMode == "Поверхность Безье":
+            success = ObjExporter.exportBezierSurfaceToObj(
+                filePath,
+                self.surfaceCanvasWidget.controlGrid,
+                self.surfaceCanvasWidget.bezierSubdivisions
+            )
+        else:
+            success = ObjExporter.exportDooSabinSurfaceToObj(
+                filePath,
+                self.surfaceCanvasWidget.controlGrid,
+                self.surfaceCanvasWidget.dooSabinIterations
+            )
+
+        if success:
+            QMessageBox.information(
+                self,
+                "Экспорт завершен"
+            )

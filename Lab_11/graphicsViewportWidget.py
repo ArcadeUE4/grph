@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt, QPointF
 from geometryDataBuilder import GeometryDataBuilder
 from UiStyles import UiStyles
 
+
 class GraphicsViewportWidget(QWidget):
     """Виджет отображения трехмерных каркасных моделей и координатных осей."""
 
@@ -14,22 +15,18 @@ class GraphicsViewportWidget(QWidget):
         self.figureType = "Тетраэдр"
         self.projectionType = "Центральная"
 
-        # Начальные углы вращения модели
         self.defaultAngleX = 25.0
         self.defaultAngleY = -35.0
         self.angleX = self.defaultAngleX
         self.angleY = self.defaultAngleY
 
-        # Параметры проекции и масштаба
         self.planeDistance = 4.0
         self.displayScaleFactor = 1.0
         self.baseViewScale = 160.0
-
-        # Длина координатных осей в мировых единицах
         self.axesLength = 1.6
 
         self.lastMousePosition = None
-        self.setStyleSheet("background-color: #3B6EB5; border-radius: 4px;")
+        self.setStyleSheet(UiStyles.viewportStyle)
 
     def setFigureType(self, figureName):
         self.figureType = figureName
@@ -77,12 +74,10 @@ class GraphicsViewportWidget(QWidget):
         radX = math.radians(self.angleX)
         radY = math.radians(self.angleY)
 
-        # Поворот вокруг оси Y
         rotatedX = x * math.cos(radY) + z * math.sin(radY)
         rotatedY = y
         rotatedZ = -x * math.sin(radY) + z * math.cos(radY)
 
-        # Поворот вокруг оси X
         finalX = rotatedX
         finalY = rotatedY * math.cos(radX) - rotatedZ * math.sin(radX)
         finalZ = rotatedY * math.sin(radX) + rotatedZ * math.cos(radX)
@@ -90,7 +85,7 @@ class GraphicsViewportWidget(QWidget):
         return finalX, finalY, finalZ
 
     def projectVertex(self, transformedVertex, viewportCenter):
-        """Проецирование 3D-точки на плоскость экрана."""
+        """Проецирование 3D-точки на плоскость экрана (2D)."""
         x, y, z = transformedVertex
         centerX, centerY = viewportCenter
         currentScale = self.baseViewScale * self.displayScaleFactor
@@ -109,7 +104,7 @@ class GraphicsViewportWidget(QWidget):
         return QPointF(screenX, screenY)
 
     def drawCoordinateAxes(self, painter, viewportCenter):
-        """Отрисовка координатных осей."""
+        """Отрисовка координатных осей (RGB: X - красный, Y - зеленый, Z - синий)."""
         origin3D = [0.0, 0.0, 0.0]
         xAxisEnd3D = [self.axesLength, 0.0, 0.0]
         yAxisEnd3D = [0.0, self.axesLength, 0.0]
@@ -121,9 +116,9 @@ class GraphicsViewportWidget(QWidget):
         screenZEnd = self.projectVertex(self.transformVertex(zAxisEnd3D), viewportCenter)
 
         axesDefinitions = [
-            (screenXEnd, QColor(229, 57, 53), "X"),    # Красный - X
-            (screenYEnd, QColor(67, 160, 71), "Y"),    # Зеленый - Y
-            (screenZEnd, QColor(30, 136, 229), "Z")    # Синий - Z
+            (screenXEnd, QColor(229, 57, 53), "X"),
+            (screenYEnd, QColor(67, 160, 71), "Y"),
+            (screenZEnd, QColor(30, 136, 229), "Z")
         ]
 
         labelFont = QFont("Arial", 10, QFont.Weight.Bold)
@@ -133,8 +128,6 @@ class GraphicsViewportWidget(QWidget):
             axisPen = QPen(axisColor, 3)
             painter.setPen(axisPen)
             painter.drawLine(screenOrigin, endPoint)
-
-            # Текстовая метка оси со смещением
             painter.drawText(int(endPoint.x() + 6), int(endPoint.y() + 4), labelText)
 
     def paintEvent(self, event):
@@ -142,29 +135,25 @@ class GraphicsViewportWidget(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         if self.figureType == "Тетраэдр":
-            vertices, edges = GeometryDataBuilder.createTetrahedron()
+            vertices, edges, _ = GeometryDataBuilder.createTetrahedron()
         else:
-            vertices, edges = GeometryDataBuilder.createOctahedron()
+            vertices, edges, _ = GeometryDataBuilder.createOctahedron()
 
         viewportCenter = (self.width() / 2.0, self.height() / 2.0)
 
-        
         self.drawCoordinateAxes(painter, viewportCenter)
 
-        
         projectedScreenPoints = []
         for vertex in vertices:
             transformedPoint = self.transformVertex(vertex)
             screenPoint = self.projectVertex(transformedPoint, viewportCenter)
             projectedScreenPoints.append(screenPoint)
 
-        
         edgePen = QPen(QColor(255, 255, 255), 2)
         painter.setPen(edgePen)
         for startIndex, endIndex in edges:
             painter.drawLine(projectedScreenPoints[startIndex], projectedScreenPoints[endIndex])
 
-        
         vertexPen = QPen(QColor(255, 215, 0), 6)
         painter.setPen(vertexPen)
         for point in projectedScreenPoints:

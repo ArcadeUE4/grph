@@ -1,17 +1,13 @@
 from PyQt6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QHBoxLayout,
-    QVBoxLayout,
-    QPushButton,
-    QComboBox,
-    QLabel,
-    QSlider,
-    QFrame
+    QMainWindow, QWidget, QHBoxLayout,
+    QVBoxLayout, QPushButton, QComboBox,
+    QLabel, QSlider, QFrame, QFileDialog,
+    QMessageBox
 )
 from PyQt6.QtCore import Qt
 
 from graphicsViewportWidget import GraphicsViewportWidget
+from objExporter import ObjFileExporter
 from UiStyles import UiStyles
 
 
@@ -32,16 +28,11 @@ class MainWindow(QMainWindow):
         mainLayout.setContentsMargins(16, 16, 16, 16)
         mainLayout.setSpacing(16)
 
-        # Область визуализации
         self.graphicsViewport = GraphicsViewportWidget(self)
         mainLayout.addWidget(self.graphicsViewport, stretch=4)
 
-        # Инспектор управления с центрированием
         inspectorLayout = QVBoxLayout()
         inspectorLayout.setSpacing(12)
-
-
-        # Отступ сверху для центрирования
         inspectorLayout.addStretch()
 
         # Выбор фигуры
@@ -66,8 +57,7 @@ class MainWindow(QMainWindow):
 
         inspectorLayout.addWidget(self.createSeparator())
 
-        # Ползунок расстояния до плоскости
-        self.distanceValueLabel = QLabel("Расстояние до плоскости d: 4.0")
+        self.distanceValueLabel = QLabel("Расстояние до плоскости: 4.0")
         self.planeDistanceSlider = QSlider(Qt.Orientation.Horizontal)
         self.planeDistanceSlider.setRange(15, 120)
         self.planeDistanceSlider.setValue(40)
@@ -90,13 +80,17 @@ class MainWindow(QMainWindow):
 
         inspectorLayout.addWidget(self.createSeparator())
 
-        # Кнопка Сброс
         self.resetButton = QPushButton("Сброс")
         self.resetButton.setStyleSheet(UiStyles.buttonStyle)
         self.resetButton.clicked.connect(self.onResetClicked)
         inspectorLayout.addWidget(self.resetButton)
 
-        # Отступ снизу для центрирования
+        # Кнопка сохранения в формат obj
+        self.exportObjButton = QPushButton("Сохранить в .obj")
+        self.exportObjButton.setStyleSheet(UiStyles.exportButtonStyle)
+        self.exportObjButton.clicked.connect(self.onExportObjClicked)
+        inspectorLayout.addWidget(self.exportObjButton)
+
         inspectorLayout.addStretch()
 
         inspectorContainerWidget = QWidget()
@@ -131,6 +125,34 @@ class MainWindow(QMainWindow):
         self.graphicsViewport.setDisplayScaleFactor(calculatedScale)
 
     def onResetClicked(self):
+        """Сброс параметров отображения и ракурса к исходным значениям."""
         self.planeDistanceSlider.setValue(40)
         self.viewportScaleSlider.setValue(100)
         self.graphicsViewport.resetView()
+
+    def onExportObjClicked(self):
+        """Экспорт текущей фигуры в файл формата OBJ."""
+        currentFigureName = self.figureSelectionComboBox.currentText()
+        defaultFileName = "tetrahedron.obj" if currentFigureName == "Тетраэдр" else "octahedron.obj"
+
+        selectedFilePath, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить в .obj",
+            defaultFileName,
+            "Wavefront OBJ (*.obj)"
+        )
+
+        if selectedFilePath:
+            try:
+                ObjFileExporter.exportFigureToObj(currentFigureName, selectedFilePath)
+                QMessageBox.information(
+                    self, 
+                    "Внимание",
+                    "Файл сохранён"
+                )
+            except Exception as error:
+                QMessageBox.critical(
+                    self,
+                    "Внимание",
+                    f"Не удалось сохранить файл:\n{error}"
+                )

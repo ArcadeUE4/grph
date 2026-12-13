@@ -2,20 +2,19 @@ from typing import Optional
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel,
-    QPushButton, QSpinBox, QTextEdit, 
-    QFrame, QComboBox, QAbstractSpinBox,
+    QPushButton, QSpinBox, QTextEdit,
+    QFrame, QComboBox, QCheckBox, QAbstractSpinBox,
 )
 
 
 class InspectorPanel(QWidget):
-    """Правая панель управления в тёмной графитовой теме."""
-
     PresetChangedSignal = pyqtSignal(int)
     NextStepRequestedSignal = pyqtSignal()
     RunCompleteRequestedSignal = pyqtSignal()
     ResetRequestedSignal = pyqtSignal()
     WindowSizeChangedSignal = pyqtSignal(int)
     MinResolutionChangedSignal = pyqtSignal(int)
+    ExportObjRequestedSignal = pyqtSignal(bool)
 
     def __init__(self, parentWidget: Optional[QWidget] = None):
         super().__init__(parentWidget)
@@ -28,12 +27,11 @@ class InspectorPanel(QWidget):
         inspectorLayout.setContentsMargins(14, 14, 14, 14)
         inspectorLayout.setSpacing(12)
 
-        # Параметры алгоритма 
         topCard = QFrame()
         topCard.setObjectName("ControlCard")
         topCardLayout = QVBoxLayout(topCard)
         topCardLayout.setContentsMargins(12, 12, 12, 12)
-        topCardLayout.setSpacing(10)
+        topCardLayout.setSpacing(8)
 
         titleLabel = QLabel("Параметры алгоритма Варнока")
         titleLabel.setObjectName("CardTitleLabel")
@@ -60,9 +58,17 @@ class InspectorPanel(QWidget):
         self.ResetExecutionButton.clicked.connect(self.ResetRequestedSignal.emit)
         topCardLayout.addWidget(self.ResetExecutionButton)
 
+        self.ExtrudeVolumeCheckBox = QCheckBox("Выдавить в объём")
+        self.ExtrudeVolumeCheckBox.setChecked(True)
+        self.ExtrudeVolumeCheckBox.setStyleSheet("color: #cccccc; font-size: 9pt; margin-top: 2px;")
+        topCardLayout.addWidget(self.ExtrudeVolumeCheckBox)
+
+        self.ExportObjFileButton = QPushButton("Сохранить сцену в .obj")
+        self.ExportObjFileButton.clicked.connect(self.EmitExportRequest)
+        topCardLayout.addWidget(self.ExportObjFileButton)
+
         inspectorLayout.addWidget(topCard)
 
-        # Настройки окна вывода 
         settingsCard = QFrame()
         settingsCard.setObjectName("ControlCard")
         settingsCardLayout = QVBoxLayout(settingsCard)
@@ -94,7 +100,6 @@ class InspectorPanel(QWidget):
 
         inspectorLayout.addWidget(settingsCard)
 
-        # Сообщения выполнения 
         infoCard = QFrame()
         infoCard.setObjectName("ControlCard")
         infoCardLayout = QVBoxLayout(infoCard)
@@ -118,6 +123,9 @@ class InspectorPanel(QWidget):
         infoCardLayout.addWidget(instructionsLabel)
 
         inspectorLayout.addWidget(infoCard, stretch=1)
+
+    def EmitExportRequest(self) -> None:
+        self.ExportObjRequestedSignal.emit(self.ExtrudeVolumeCheckBox.isChecked())
 
     def AppendLog(self, messageText: str) -> None:
         self.ExecutionLogTextEdit.append(messageText)
