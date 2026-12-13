@@ -1,0 +1,35 @@
+mtllib materials.mtl
+o Octahedron
+
+v 1.000000 0.000000 0.000000
+v -1.000000 0.000000 0.000000
+v 0.000000 1.000000 0.000000
+v 0.000000 -1.000000 0.000000
+v 0.000000 0.000000 1.000000
+v 0.000000 0.000000 -1.000000
+
+# Верхняя пирамида 
+usemtl RedMat
+f 5 1 3
+
+usemtl BlueMat
+f 5 3 2
+
+usemtl GreenMat
+f 5 2 4
+
+usemtl YellowMat
+f 5 4 1
+
+# Нижняя пирамида 
+usemtl GreenMat
+f 6 3 1
+
+usemtl YellowMat
+f 6 2 3
+
+usemtl RedMat
+f 6 4 2
+
+usemtl BlueMat
+f 6 1 4
